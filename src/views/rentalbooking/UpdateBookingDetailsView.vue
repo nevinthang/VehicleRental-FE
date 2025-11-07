@@ -56,8 +56,12 @@ const bookingDays = computed(() => {
 const API_BASE = import.meta.env.VITE_API_URL || ''
 const searchVehicleUrl = `${API_BASE}/vehicle/search-available`
 
-function onUpdateCriteria(val: any) {
-  form.value = { ...form.value, ...val, capacityNeeded: String(val.capacityNeeded) }
+function onUpdateCriteria(patch: any) {
+  form.value = {
+    ...form.value,
+    ...patch,
+    capacityNeeded: String(patch.capacityNeeded ?? form.value.capacityNeeded),
+  }
 }
 
 function onUpdateSelectedVehicleId(id: string | null) {
@@ -67,11 +71,49 @@ function onUpdateSelectedVehicleId(id: string | null) {
 async function searchAvailableVehicles() {
   isLoadingSearch.value = true
   availableVehicles.value = []
+
+  // ========== VALIDASI FRONTEND ==========
+
+  // 1. Validasi waktu pengambilan dan pengembalian
   if (bookingDays.value <= 0) {
     toast.error('Waktu pengembalian harus setelah waktu pengambilan.')
     isLoadingSearch.value = false
     return
   }
+
+  // 2. Validasi lokasi pickup dan dropoff harus terisi
+  if (!form.value.pickUpLocation || !form.value.dropOffLocation) {
+    toast.error('Lokasi pengambilan dan pengembalian harus diisi.')
+    isLoadingSearch.value = false
+    return
+  }
+
+  // 3. Validasi kapasitas harus > 0
+  const capacity = Number(form.value.capacityNeeded || 0)
+  if (capacity <= 0) {
+    toast.error('Kapasitas yang dibutuhkan harus lebih dari 0.')
+    isLoadingSearch.value = false
+    return
+  }
+
+  // 4. Validasi transmission harus dipilih
+  if (!form.value.transmissionNeeded) {
+    toast.error('Jenis transmisi harus dipilih.')
+    isLoadingSearch.value = false
+    return
+  }
+
+  // 5. Validasi waktu pengambilan tidak boleh di masa lalu (untuk booking baru, tapi skip untuk update)
+  const pickUpTime = new Date(form.value.pickUpTime)
+  const now = new Date()
+  if (pickUpTime < now && booking.value?.status === 'UPCOMING') {
+    toast.error('Waktu pengambilan tidak boleh di masa lalu.')
+    isLoadingSearch.value = false
+    return
+  }
+
+  // ========== END VALIDASI ==========
+
   try {
     const payload = {
       includeDriver: form.value.includeDriver,
@@ -79,7 +121,7 @@ async function searchAvailableVehicles() {
       dropOffLocation: form.value.dropOffLocation,
       pickUpTime: form.value.pickUpTime,
       dropOffTime: form.value.dropOffTime,
-      capacityNeeded: Number(form.value.capacityNeeded || 0),
+      capacityNeeded: capacity,
       transmissionNeeded: form.value.transmissionNeeded,
     }
     const { data } = await axios.post(searchVehicleUrl, payload)
@@ -103,10 +145,27 @@ async function searchAvailableVehicles() {
     }
 
     availableVehicles.value = list
-    toast.success(`${list.length} kendaraan ditemukan.`)
+
+    if (list.length === 0) {
+      // Pesan lebih informatif tentang kenapa tidak ada kendaraan
+      const pickUp = form.value.pickUpLocation
+      const dropOff = form.value.dropOffLocation
+
+      if (pickUp !== dropOff) {
+        toast.info(
+          `Tidak ada kendaraan yang tersedia.\n\nTidak ada vendor yang beroperasi di kedua lokasi: ${pickUp} dan ${dropOff}.`,
+        )
+      } else {
+        toast.info(
+          `Tidak ada kendaraan yang tersedia di ${pickUp} dengan kriteria yang Anda pilih.`,
+        )
+      }
+    } else {
+      toast.success(`${list.length} kendaraan ditemukan.`)
+    }
   } catch (err: any) {
     console.error('[UpdateBookingDetails] search error', err)
-    toast.error(err?.message || 'Gagal mencari kendaraan.')
+    // Error toast already shown by axios interceptor with backend message
   } finally {
     isLoadingSearch.value = false
   }
@@ -132,19 +191,23 @@ onMounted(async () => {
 
 const handleSubmit = async () => {
   if (!booking.value) return
+
   form.value.vehicleId = selectedVehicleId.value || ''
   const payload = {
     id: bookingId,
     ...form.value,
     capacityNeeded: Number(form.value.capacityNeeded),
   }
+
   const success = await bookingStore.updateBookingDetails(bookingId, payload)
+
   if (success) {
-    toast.success('Booking details updated successfully!')
     // Prefetch latest detail to avoid stale data on next screen
     await bookingStore.fetchBookingById(bookingId, true)
     router.push({ path: `/bookings/${bookingId}`, state: { prefetched: true } as any })
   }
+  // If error (success is null), axios interceptor already showed error toast
+  // No need to navigate or show additional error
 }
 
 const handleCancel = () => {

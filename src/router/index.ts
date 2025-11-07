@@ -53,6 +53,11 @@ const router = createRouter({
       component: RentalBookingView,
     },
     {
+      path: '/bookings/statistics',
+      name: 'booking-statistics',
+      component: () => import('../views/rentalbooking/BookingStatisticsView.vue'),
+    },
+    {
       path: '/bookings/:id',
       name: 'detail-booking',
       component: DetailRentalBookingView,
@@ -70,7 +75,7 @@ const router = createRouter({
     {
       path: '/bookings/:id/update-addons',
       name: 'update-booking-addons',
-      component: UpdateBookingAddOnsView
+      component: UpdateBookingAddOnsView,
     },
     {
       path: '/bookings/create',

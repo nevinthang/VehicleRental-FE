@@ -143,9 +143,18 @@ onMounted(async () => {
   <main class="flex items-center justify-center w-full min-h-screen bg-gray-50">
     <div class="px-4 md:px-12 py-10 md:py-20 w-full">
       <div class="flex flex-col gap-6">
-        <div class="flex justify-start">
+        <div class="flex justify-start gap-3">
           <RouterLink to="/bookings/create">
-            <VButton class="add-button">Tambah Booking Baru</VButton>
+            <VButton
+              class="bg-pink-600 hover:bg-pink-700 text-white font-medium px-4 py-2 rounded-lg"
+              >Tambah Booking Baru</VButton
+            >
+          </RouterLink>
+          <RouterLink to="/bookings/statistics">
+            <VButton
+              class="bg-green-600 hover:bg-green-700 text-white font-medium px-4 py-2 rounded-lg"
+              >Statistics</VButton
+            >
           </RouterLink>
         </div>
 

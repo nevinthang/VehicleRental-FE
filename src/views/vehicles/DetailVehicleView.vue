@@ -110,32 +110,28 @@ onMounted(async () => {
       <div v-else-if="vehicle" class="flex flex-col gap-6">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <h1 class="text-3xl font-bold text-gray-800">Vehicle Details</h1>
-          <div class="flex gap-2 w-full md:w-auto">
-            <template v-if="!isRented">
-              <RouterLink :to="`/vehicles/${vehicle.id}/edit`" class="flex-1 md:flex-none">
-                <VButton class="w-full bg-green-500 text-white hover:bg-green-600">
-                  Update Vehicle
-                </VButton>
-              </RouterLink>
-            </template>
-            <template v-else>
-              <VButton
-                class="flex-1 md:flex-none w-full bg-green-500 text-white"
-                :disabled="true"
-                title="Tidak bisa update saat kendaraan sedang disewa"
-              >
+          <!-- Only show Update/Delete buttons if vehicle is NOT in use -->
+          <div v-if="!isRented" class="flex gap-2 w-full md:w-auto">
+            <RouterLink :to="`/vehicles/${vehicle.id}/edit`" class="flex-1 md:flex-none">
+              <VButton class="w-full bg-green-500 text-white hover:bg-green-600">
                 Update Vehicle
               </VButton>
-            </template>
-            <VDeleteVehicleButton
+            </RouterLink>
+            <VButton
               class="flex-1 md:flex-none bg-red-500 hover:bg-red-600 text-white"
               :is-loading="isDeleting"
-              :disabled="isRented"
-              :title="isRented ? 'Tidak bisa hapus saat kendaraan sedang disewa' : ''"
               @click="handleDelete"
             >
               Delete Vehicle
-            </VDeleteVehicleButton>
+            </VButton>
+          </div>
+          <!-- Show info message when vehicle is in use -->
+          <div
+            v-else
+            class="text-sm text-gray-600 bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-2"
+          >
+            <span class="font-medium">⚠️ Kendaraan sedang disewa</span> - Tidak dapat diubah atau
+            dihapus
           </div>
         </div>
 
@@ -143,27 +139,26 @@ onMounted(async () => {
           class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6 bg-white p-8 rounded-lg shadow-sm border border-gray-200"
         >
           <VehicleDetailItem label="Vehicle ID">{{ vehicle.id }}</VehicleDetailItem>
-          <VehicleDetailItem label="Vehicle Type">{{ vehicle.type }}</VehicleDetailItem>
-          <VehicleDetailItem label="Vehicle Model">{{ vehicle.model }}</VehicleDetailItem>
-          <VehicleDetailItem label="Location">{{ vehicle.location }}</VehicleDetailItem>
-          <VehicleDetailItem label="Capacity">{{
-            formatCapacity(vehicle.capacity)
-          }}</VehicleDetailItem>
-          <VehicleDetailItem label="Fuel Type">{{ vehicle.fuelType }}</VehicleDetailItem>
-          <VehicleDetailItem label="Status">
-            <span :class="statusClass(vehicle.status)">{{ vehicle.status }}</span>
-          </VehicleDetailItem>
-
           <VehicleDetailItem label="Vendor Name">{{ vehicle.rentalVendorName }}</VehicleDetailItem>
+          <VehicleDetailItem label="Vehicle Type">{{ vehicle.type }}</VehicleDetailItem>
           <VehicleDetailItem label="Vehicle Brand">{{ vehicle.brand }}</VehicleDetailItem>
+          <VehicleDetailItem label="Vehicle Model">{{ vehicle.model }}</VehicleDetailItem>
           <VehicleDetailItem label="Vehicle Production Year">{{
             vehicle.productionYear
           }}</VehicleDetailItem>
+          <VehicleDetailItem label="Location">{{ vehicle.location }}</VehicleDetailItem>
           <VehicleDetailItem label="License Plate">{{ vehicle.licensePlate }}</VehicleDetailItem>
-          <VehicleDetailItem label="Transmission">{{ vehicle.transmission }}</VehicleDetailItem>
-          <VehicleDetailItem label="Price per Day">{{
-            formatCurrency(vehicle.price)
+          <VehicleDetailItem label="Capacity">{{
+            formatCapacity(vehicle.capacity)
           }}</VehicleDetailItem>
+          <VehicleDetailItem label="Transmission">{{ vehicle.transmission }}</VehicleDetailItem>
+          <VehicleDetailItem label="Fuel Type">{{ vehicle.fuelType }}</VehicleDetailItem>
+          <VehicleDetailItem label="Status">
+            <VehicleDetailItem label="Price per Day">{{
+              formatCurrency(vehicle.price)
+            }}</VehicleDetailItem>
+            <span :class="statusClass(vehicle.status)">{{ vehicle.status }}</span>
+          </VehicleDetailItem>
         </div>
 
         <div class="mt-2">

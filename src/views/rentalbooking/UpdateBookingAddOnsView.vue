@@ -32,10 +32,11 @@ const handleSubmit = async () => {
   }
   const success = await bookingStore.updateBookingAddOns(bookingId, payload)
   if (success) {
-    toast.success('Add-ons updated successfully!')
+    // Success toast already shown by store
     await bookingStore.fetchBookingById(bookingId, true)
     router.push({ path: `/bookings/${bookingId}`, state: { prefetched: true } as any })
   }
+  // If error (success is null), axios interceptor already showed error toast
 }
 
 const handleCancel = () => {

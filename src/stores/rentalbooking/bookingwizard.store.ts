@@ -80,23 +80,38 @@ export const useBookingWizardStore = defineStore('bookingWizard', () => {
   const priceDetails = computed(() => {
     const days = bookingDays.value
     if (!selectedVehicle.value || days <= 0) {
+      console.log('[PriceDetails] No vehicle selected or invalid days:', {
+        hasVehicle: !!selectedVehicle.value,
+        days,
+      })
       return { vehiclePrice: 0, driverPrice: 0, addOnsPrice: 0, grandTotal: 0 }
     }
 
-    // Harga dari backend (sudah termasuk driver *mungkin*)
-    const vehicleAndDriverPrice = selectedVehicle.value.calculatedPrice
+    // Recalculate based on current state, jangan depend pada calculatedPrice dari backend
+    // karena user bisa ubah includeDriver/date setelah search
+    const vehiclePrice = selectedVehicle.value.price * days
+    const driverPrice = searchRequest.value.includeDriver ? 100000 * days : 0
 
     // Hitung harga Add-On (HARGA ADDON ADALAH FLAT, BUKAN PER HARI)
-    // Sesuai rumus: "... + harga add-on 1 + ... + harga add-on n"
     const addOnsPrice = addOnStore.addOns
       .filter((addon) => selectedAddOnIds.value.includes(addon.id))
       .reduce((total, addon) => total + addon.price, 0)
 
-    const grandTotal = vehicleAndDriverPrice + addOnsPrice
+    const grandTotal = vehiclePrice + driverPrice + addOnsPrice
+
+    console.log('[PriceDetails] Calculated:', {
+      vehicleId: selectedVehicle.value.id,
+      vehicleBasePrice: selectedVehicle.value.price,
+      days,
+      vehiclePrice,
+      driverPrice,
+      addOnsPrice,
+      grandTotal,
+    })
 
     return {
-      vehiclePrice: selectedVehicle.value.price * days, // Harga dasar mobil
-      driverPrice: searchRequest.value.includeDriver ? 100000 * days : 0,
+      vehiclePrice,
+      driverPrice,
       addOnsPrice,
       grandTotal,
     }
@@ -113,12 +128,46 @@ export const useBookingWizardStore = defineStore('bookingWizard', () => {
     availableVehicles.value = []
     selectedVehicleId.value = null
 
-    // Validasi frontend sederhana
+    // ========== VALIDASI FRONTEND ==========
+
+    // 1. Validasi waktu pengambilan dan pengembalian
     if (bookingDays.value <= 0) {
       toast.error('Waktu pengembalian harus setelah waktu pengambilan.')
       isLoadingSearch.value = false
       return
     }
+
+    // 2. Validasi lokasi pickup dan dropoff harus terisi
+    if (!searchRequest.value.pickUpLocation || !searchRequest.value.dropOffLocation) {
+      toast.error('Lokasi pengambilan dan pengembalian harus diisi.')
+      isLoadingSearch.value = false
+      return
+    }
+
+    // 3. Validasi kapasitas harus > 0
+    if (!searchRequest.value.capacityNeeded || searchRequest.value.capacityNeeded <= 0) {
+      toast.error('Kapasitas yang dibutuhkan harus lebih dari 0.')
+      isLoadingSearch.value = false
+      return
+    }
+
+    // 4. Validasi transmission harus dipilih
+    if (!searchRequest.value.transmissionNeeded) {
+      toast.error('Jenis transmisi harus dipilih.')
+      isLoadingSearch.value = false
+      return
+    }
+
+    // 5. Validasi waktu pengambilan tidak boleh di masa lalu
+    const pickUpTime = new Date(searchRequest.value.pickUpTime)
+    const now = new Date()
+    if (pickUpTime < now) {
+      toast.error('Waktu pengambilan tidak boleh di masa lalu.')
+      isLoadingSearch.value = false
+      return
+    }
+
+    // ========== END VALIDASI ==========
 
     try {
       if (!API_BASE) {
@@ -128,13 +177,15 @@ export const useBookingWizardStore = defineStore('bookingWizard', () => {
 
       toast.loading('Mencari kendaraan yang tersedia...')
       // Endpoint: POST /vehicle/search-available
-      console.log('[BookingWizard] Search payload', { ...searchRequest.value })
+      console.log('[BookingWizard] Search URL:', searchVehicleUrl)
+      console.log('[BookingWizard] Search payload:', { ...searchRequest.value })
 
       const response = await axios.post<
         CommonResponseInterface<VehicleSearchResult[]> | VehicleSearchResult[]
       >(searchVehicleUrl, searchRequest.value)
 
-      console.log('[BookingWizard] Search response', response.data)
+      console.log('[BookingWizard] Search response status:', response.status)
+      console.log('[BookingWizard] Search response data:', response.data)
 
       // Normalisasi bentuk response agar lebih toleran terhadap variasi backend
       let list: VehicleSearchResult[] = []
@@ -160,14 +211,33 @@ export const useBookingWizardStore = defineStore('bookingWizard', () => {
 
       toast.dismiss()
       if (list.length === 0) {
-        toast.info('Tidak ada kendaraan yang tersedia.')
+        // Pesan lebih informatif tentang kenapa tidak ada kendaraan
+        const pickUp = searchRequest.value.pickUpLocation
+        const dropOff = searchRequest.value.dropOffLocation
+
+        if (pickUp !== dropOff) {
+          toast.info(
+            `Tidak ada kendaraan yang tersedia.\n\nTidak ada vendor yang beroperasi di kedua lokasi: ${pickUp} dan ${dropOff}.`,
+          )
+        } else {
+          toast.info(
+            `Tidak ada kendaraan yang tersedia di ${pickUp} dengan kriteria yang Anda pilih.`,
+          )
+        }
       } else {
         toast.success(`${list.length} kendaraan ditemukan.`)
       }
     } catch (error: any) {
       toast.dismiss()
-      console.error('searchAvailableVehicles error:', error)
-      toast.error(error?.message || 'Gagal mencari kendaraan.')
+      console.error('❌ searchAvailableVehicles error:', error)
+      console.error('Error details:', {
+        message: error?.message,
+        status: error?.response?.status,
+        statusText: error?.response?.statusText,
+        url: error?.config?.url,
+        data: error?.response?.data,
+      })
+      // Error toast already shown by axios interceptor with backend message
     } finally {
       isLoadingSearch.value = false
     }
@@ -196,7 +266,15 @@ export const useBookingWizardStore = defineStore('bookingWizard', () => {
       listOfAddOnIds: Array.isArray(selectedAddOnIds.value) ? selectedAddOnIds.value : [],
     }
 
-    console.log('[BookingWizard] Save booking payload', payload)
+    console.log('[BookingWizard] Save booking payload', {
+      vehicleId: payload.vehicleId,
+      pickUpLocation: payload.pickUpLocation,
+      dropOffLocation: payload.dropOffLocation,
+      includeDriver: payload.includeDriver,
+      capacityNeeded: payload.capacityNeeded,
+      transmissionNeeded: payload.transmissionNeeded,
+      addOnCount: payload.listOfAddOnIds.length,
+    })
 
     // Panggil action createBooking dari store Anda yang sudah ada
     const result = await rentalBookingStore.createBooking(payload)

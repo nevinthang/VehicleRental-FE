@@ -136,6 +136,7 @@ export const useRentalBookingStore = defineStore('rentalBooking', {
      */
     async createBooking(payload: CreateRentalBookingRequest): Promise<RentalBooking | null> {
       this.isLoadingDetail = true
+      const loadingToastId = toast.loading('Menyimpan booking baru...')
 
       // Pastikan listOfAddOnIds selalu array
       const safePayload: CreateRentalBookingRequest = {
@@ -156,11 +157,9 @@ export const useRentalBookingStore = defineStore('rentalBooking', {
         addOnIds: safePayload.listOfAddOnIds,
       }
 
-      console.log('[RentalBookingStore] createBooking payload', safePayload)
+      console.log('[RentalBookingStore] createBooking payload', backendPayload)
 
       try {
-        toast.loading('Menyimpan booking baru...')
-
         // POST /api/rental-booking/
         const response = await axios.post<CommonResponseInterface<RentalBooking>>(
           `${baseBookingUrl}/`,
@@ -173,16 +172,16 @@ export const useRentalBookingStore = defineStore('rentalBooking', {
           const newBooking = response.data.data
           this.bookings.push(newBooking) // Mutate state
 
-          toast.dismiss()
+          toast.dismiss(loadingToastId)
           toast.success('Booking berhasil dibuat.')
           return newBooking
         } else {
           throw new Error(response.data?.message || 'Gagal membuat booking.')
         }
       } catch (error: any) {
-        toast.dismiss()
+        // Dismiss only the loading toast, keep error toast from axios interceptor
+        toast.dismiss(loadingToastId)
         console.error('❌ createBooking error:', error)
-        toast.error(error?.response?.data?.message || error?.message || 'Gagal membuat booking.')
         this.error = error.message
         return null
       } finally {
@@ -198,9 +197,9 @@ export const useRentalBookingStore = defineStore('rentalBooking', {
       payload: UpdateRentalBookingDetailsRequest,
     ): Promise<RentalBooking | null> {
       this.isLoadingDetail = true
+      const loadingToastId = toast.loading('Memperbarui detail booking...')
 
-      const apiCall = async (): Promise<RentalBooking> => {
-        // PUT /api/rental-booking/{id}/update-details
+      try {
         // Map FE -> BE keys (withDriver)
         const backendPayload = {
           vehicleId: payload.vehicleId,
@@ -212,32 +211,29 @@ export const useRentalBookingStore = defineStore('rentalBooking', {
           transmissionNeeded: payload.transmissionNeeded,
           withDriver: payload.includeDriver,
         }
+        console.log('[RentalBookingStore] updateBookingDetails payload', backendPayload)
+
         const response = await axios.put<CommonResponseInterface<RentalBooking>>(
           `${baseBookingUrl}/${id}/update-details`,
           backendPayload,
         )
+
         if (response.data && response.data.status === 200 && response.data.data) {
-          return response.data.data // Data booking yang sudah ter-update
+          const updatedBooking = response.data.data
+          // Mutate state setelah sukses
+          const index = this.bookings.findIndex((b) => b.id === id)
+          if (index !== -1) this.bookings[index] = updatedBooking
+          if (this.currentBooking?.id === id) this.currentBooking = updatedBooking
+
+          toast.dismiss(loadingToastId)
+          toast.success('Detail booking berhasil diperbarui.')
+          return updatedBooking
         } else {
           throw new Error(response.data?.message || 'Gagal update detail booking.')
         }
-      }
-
-      try {
-        const promise = apiCall()
-        toast.promise(promise, {
-          loading: 'Memperbarui detail booking...',
-          success: 'Detail booking berhasil diperbarui.',
-          error: (err: any) => err?.message || 'Gagal update detail booking.',
-        })
-        const updatedBooking = await promise
-        // Mutate state setelah sukses
-        const index = this.bookings.findIndex((b) => b.id === id)
-        if (index !== -1) this.bookings[index] = updatedBooking
-        if (this.currentBooking?.id === id) this.currentBooking = updatedBooking
-
-        return updatedBooking
       } catch (error: any) {
+        // Dismiss only the loading toast, keep error toast from axios interceptor
+        toast.dismiss(loadingToastId)
         this.error = error.message
         return null
       } finally {
@@ -253,35 +249,30 @@ export const useRentalBookingStore = defineStore('rentalBooking', {
       payload: UpdateRentalBookingStatusRequest,
     ): Promise<RentalBooking | null> {
       this.isLoadingDetail = true
+      const loadingToastId = toast.loading('Memperbarui status booking...')
 
-      const apiCall = async (): Promise<RentalBooking> => {
-        // PUT /api/rental-booking/{id}/update-status
+      try {
         const response = await axios.put<CommonResponseInterface<RentalBooking>>(
           `${baseBookingUrl}/${id}/update-status`,
           payload,
         )
+
         if (response.data && response.data.status === 200 && response.data.data) {
-          return response.data.data
+          const updatedBooking = response.data.data
+          // Mutate state
+          const index = this.bookings.findIndex((b) => b.id === id)
+          if (index !== -1) this.bookings[index] = updatedBooking
+          if (this.currentBooking?.id === id) this.currentBooking = updatedBooking
+
+          toast.dismiss(loadingToastId)
+          toast.success('Status booking berhasil diperbarui.')
+          return updatedBooking
         } else {
           throw new Error(response.data?.message || 'Gagal update status booking.')
         }
-      }
-
-      try {
-        const promise = apiCall()
-        toast.promise(promise, {
-          loading: 'Memperbarui status booking...',
-          success: 'Status booking berhasil diperbarui.',
-          error: (err: any) => err?.message || 'Gagal update status booking.',
-        })
-        const updatedBooking = await promise
-        // Mutate state
-        const index = this.bookings.findIndex((b) => b.id === id)
-        if (index !== -1) this.bookings[index] = updatedBooking
-        if (this.currentBooking?.id === id) this.currentBooking = updatedBooking
-
-        return updatedBooking
       } catch (error: any) {
+        // Dismiss only the loading toast, keep error toast from axios interceptor
+        toast.dismiss(loadingToastId)
         this.error = error.message
         return null
       } finally {
@@ -297,38 +288,35 @@ export const useRentalBookingStore = defineStore('rentalBooking', {
       payload: UpdateRentalBookingAddOnRequest,
     ): Promise<RentalBooking | null> {
       this.isLoadingDetail = true
+      const loadingToastId = toast.loading('Memperbarui add-on booking...')
 
-      const apiCall = async (): Promise<RentalBooking> => {
-        // PUT /api/rental-booking/{id}/update-addons
+      try {
         const backendPayload = {
           addOnIds: Array.isArray(payload.listOfAddOnIds) ? payload.listOfAddOnIds : [],
         }
+        console.log('[RentalBookingStore] updateBookingAddOns payload', backendPayload)
+
         const response = await axios.put<CommonResponseInterface<RentalBooking>>(
           `${baseBookingUrl}/${id}/update-addons`,
           backendPayload,
         )
+
         if (response.data && response.data.status === 200 && response.data.data) {
-          return response.data.data
+          const updatedBooking = response.data.data
+          // Mutate state
+          const index = this.bookings.findIndex((b) => b.id === id)
+          if (index !== -1) this.bookings[index] = updatedBooking
+          if (this.currentBooking?.id === id) this.currentBooking = updatedBooking
+
+          toast.dismiss(loadingToastId)
+          toast.success('Add-on booking berhasil diperbarui.')
+          return updatedBooking
         } else {
           throw new Error(response.data?.message || 'Gagal update add-on booking.')
         }
-      }
-
-      try {
-        const promise = apiCall()
-        toast.promise(promise, {
-          loading: 'Memperbarui add-on booking...',
-          success: 'Add-on booking berhasil diperbarui.',
-          error: (err: any) => err?.message || 'Gagal update add-on booking.',
-        })
-        const updatedBooking = await promise
-        // Mutate state
-        const index = this.bookings.findIndex((b) => b.id === id)
-        if (index !== -1) this.bookings[index] = updatedBooking
-        if (this.currentBooking?.id === id) this.currentBooking = updatedBooking
-
-        return updatedBooking
       } catch (error: any) {
+        // Dismiss only the loading toast, keep error toast from axios interceptor
+        toast.dismiss(loadingToastId)
         this.error = error.message
         return null
       } finally {

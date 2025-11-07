@@ -24,6 +24,11 @@ const selectedType = ref('')
 const columns: ColumnDef<Vehicle>[] = [
   // ... (Kolom Anda dari 'id' sampai 'actions' tetap sama)
   {
+    accessorKey: 'No',
+    header: 'No',
+    cell: (info) => info.row.index + 1,
+  },
+  {
     accessorKey: 'id',
     header: 'ID',
     cell: (info) => info.getValue(),

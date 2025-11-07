@@ -23,7 +23,8 @@ export interface VehicleResult {
   capacity: number
   transmission: string
   location?: string
-  calculatedPrice: number
+  price: number // Base price per day
+  calculatedPrice: number // Initial calculated price from backend
 }
 
 const props = withDefaults(
@@ -44,7 +45,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  (e: 'update:criteria', value: Criteria): void
+  (e: 'update:criteria', value: Partial<Criteria>): void
   (e: 'search'): void
   (e: 'update:selectedVehicleId', value: string | null): void
   (e: 'proceed'): void
@@ -52,7 +53,8 @@ const emit = defineEmits<{
 }>()
 
 function updateField<K extends keyof Criteria>(key: K, value: Criteria[K]) {
-  emit('update:criteria', { ...props.criteria, [key]: value } as Criteria)
+  // Emit only the changed field to avoid clobbering other fields in parent state
+  emit('update:criteria', { [key]: value } as Partial<Criteria>)
 }
 
 function selectVehicle(id: string) {
@@ -65,6 +67,30 @@ const transmissionOptions = [
 ]
 
 const minDateTime = computed(() => new Date().toISOString().slice(0, 16))
+
+const selectedVehicle = computed(() => {
+  return props.availableVehicles.find((v) => v.id === props.selectedVehicleId)
+})
+
+// Recalculate price based on current bookingDays and includeDriver
+const calculatedPrice = computed(() => {
+  if (!selectedVehicle.value || !props.bookingDays) return 0
+
+  const vehiclePrice = selectedVehicle.value.price * props.bookingDays
+  const driverPrice = props.criteria.includeDriver ? 100000 * props.bookingDays : 0
+
+  return vehiclePrice + driverPrice
+})
+
+// Calculate price for any vehicle (used in vehicle list)
+function calculateVehiclePrice(vehicle: VehicleResult): number {
+  if (!props.bookingDays) return 0
+
+  const vehiclePrice = vehicle.price * props.bookingDays
+  const driverPrice = props.criteria.includeDriver ? 100000 * props.bookingDays : 0
+
+  return vehiclePrice + driverPrice
+}
 
 function formatCurrency(val: number) {
   return new Intl.NumberFormat('id-ID', {
@@ -189,7 +215,7 @@ function formatCurrency(val: number) {
           </div>
           <div class="text-right">
             <p class="text-pink-600 font-bold">
-              {{ formatCurrency(v.calculatedPrice) }}
+              {{ formatCurrency(calculateVehiclePrice(v)) }}
             </p>
             <p class="text-xs text-gray-500">for {{ bookingDays }} day(s)</p>
           </div>
@@ -216,6 +242,19 @@ function formatCurrency(val: number) {
     <div class="text-sm text-gray-700">
       <!-- Parent can show more summary via slot if needed -->
       <slot name="selected-summary"></slot>
+    </div>
+
+    <!-- Price Summary -->
+    <div v-if="selectedVehicle" class="mt-3 pt-3 border-t border-gray-300">
+      <div class="flex justify-between items-center">
+        <span class="text-sm font-medium text-gray-700">Total Price:</span>
+        <div class="text-right">
+          <div class="text-lg font-bold text-blue-700">
+            {{ formatCurrency(calculatedPrice) }}
+          </div>
+          <div class="text-xs text-gray-600">for {{ bookingDays }} day(s)</div>
+        </div>
+      </div>
     </div>
   </div>
 

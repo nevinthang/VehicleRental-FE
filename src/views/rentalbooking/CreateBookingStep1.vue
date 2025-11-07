@@ -42,7 +42,13 @@ const handleNext = () => {
     :booking-days="wizardStore.bookingDays"
     :location-options="locationOptions"
     @update:criteria="
-      (val) => (wizardStore.searchRequest = { ...val, capacityNeeded: Number(val.capacityNeeded) })
+      (patch) => {
+        wizardStore.searchRequest = {
+          ...wizardStore.searchRequest,
+          ...patch,
+          capacityNeeded: Number(patch.capacityNeeded ?? wizardStore.searchRequest.capacityNeeded),
+        }
+      }
     "
     @search="wizardStore.searchAvailableVehicles()"
     @update:selectedVehicleId="(id) => id && wizardStore.selectVehicle(id)"
