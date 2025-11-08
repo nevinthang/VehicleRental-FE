@@ -11,7 +11,6 @@ const wizardStore = useBookingWizardStore()
 
 const isSaving = ref(false)
 
-// Ambil data dari store
 const addOns = computed(() => addOnStore.addOns)
 const priceDetails = computed(() => wizardStore.priceDetails)
 

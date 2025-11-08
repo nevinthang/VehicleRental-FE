@@ -21,10 +21,9 @@ const isDeleting = ref(false)
 const vehicle = computed(() => vehicleStore.currentVehicle)
 const isLoading = computed(() => vehicleStore.isLoadingDetail)
 
-// --- Helper Functions ---
 
 const goBack = () => {
-  router.go(-1) // Kembali ke halaman sebelumnya
+  router.go(-1) 
 }
 
 const formatCurrency = (value: number) => {
@@ -55,38 +54,30 @@ const statusClass = (status: string) => {
 }
 
 const isRented = computed(() => {
-  // Tombol akan mati jika statusnya adalah 'IN USE'
   return vehicle.value?.status === 'IN USE'
 })
-
-// --- Logic ---
 
 const handleDelete = async () => {
   if (!vehicle.value) return
 
-  // (BARU) Cek tambahan, meskipun tombol seharusnya mati
   if (isRented.value) {
     alert('Tidak bisa menghapus kendaraan yang sedang disewa.')
     return
   }
 
-  // Konfirmasi sebelum hapus
   if (!confirm('Apakah Anda yakin ingin menghapus kendaraan ini?')) {
     return
   }
 
   isDeleting.value = true
-  // **BERUBAH** (menggunakan ID dari variable, bukan vehicle.value.id)
   const success = await vehicleStore.deleteVehicle(vehicleId)
   isDeleting.value = false
 
   if (success) {
-    // Jika berhasil, kembali ke halaman daftar
     router.push('/vehicles')
   }
 }
 
-// Ambil data saat komponen dimuat
 onMounted(async () => {
   await vehicleStore.fetchVehicleById(vehicleId)
 })
@@ -110,7 +101,6 @@ onMounted(async () => {
       <div v-else-if="vehicle" class="flex flex-col gap-6">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <h1 class="text-3xl font-bold text-gray-800">Vehicle Details</h1>
-          <!-- Only show Update/Delete buttons if vehicle is NOT in use -->
           <div v-if="!isRented" class="flex gap-2 w-full md:w-auto">
             <RouterLink :to="`/vehicles/${vehicle.id}/edit`" class="flex-1 md:flex-none">
               <VButton class="w-full bg-green-500 text-white hover:bg-green-600">
@@ -125,7 +115,6 @@ onMounted(async () => {
               Delete Vehicle
             </VButton>
           </div>
-          <!-- Show info message when vehicle is in use -->
           <div
             v-else
             class="text-sm text-gray-600 bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-2"

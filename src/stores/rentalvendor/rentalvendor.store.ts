@@ -1,30 +1,23 @@
 import type {
   RentalVendor,
   RentalVendorRequest,
-} from '@/interfaces/rentalvendor/rentalvendor.interface'
+} from '@/interfaces/rentalvendor.interface'
 import { defineStore } from 'pinia'
 import axios from 'axios'
 import { toast } from 'vue-sonner'
 import type { CommonResponseInterface } from '@/interfaces/common.response.interface'
 
-// Sesuaikan endpoint API Anda
 const baseVendorUrl = import.meta.env.VITE_API_URL + '/rental-vendor'
 
-// 1. Definisikan State
 export interface RentalVendorState {
   vendors: RentalVendor[]
   currentVendor: RentalVendor | null
-  isLoadingList: boolean // Loading untuk tabel
-  isLoadingDetail: boolean // Loading untuk form/detail
+  isLoadingList: boolean 
+  isLoadingDetail: boolean 
   error: string | null
 }
 
 export const useRentalVendorStore = defineStore('rentalVendor', {
-  /**
-   * =======================================================
-   * STATE
-   * =======================================================
-   */
   state: (): RentalVendorState => ({
     vendors: [],
     currentVendor: null,
@@ -33,11 +26,6 @@ export const useRentalVendorStore = defineStore('rentalVendor', {
     error: null,
   }),
 
-  /**
-   * =======================================================
-   * GETTERS
-   * =======================================================
-   */
   getters: {
     getVendorById: (state) => (id: number) => {
       // Ingat ID vendor adalah number
@@ -45,18 +33,9 @@ export const useRentalVendorStore = defineStore('rentalVendor', {
     },
   },
 
-  /**
-   * =======================================================
-   * ACTIONS
-   * =======================================================
-   */
   actions: {
-    /**
-     * (READ) Mengambil semua data vendor
-     */
     async fetchAllVendors() {
       if (this.isLoadingList) return
-      // Jangan fetch ulang jika data sudah ada
       if (this.vendors.length > 0) return
 
       this.isLoadingList = true
@@ -86,11 +65,7 @@ export const useRentalVendorStore = defineStore('rentalVendor', {
       }
     },
 
-    /**
-     * (READ) Mengambil satu data vendor berdasarkan ID
-     */
     async fetchVendorById(id: number) {
-      // Cek cache
       const cachedVendor = this.getVendorById(id)
       if (cachedVendor) {
         this.currentVendor = cachedVendor
@@ -127,9 +102,6 @@ export const useRentalVendorStore = defineStore('rentalVendor', {
       }
     },
 
-    /**
-     * (CREATE) Membuat vendor baru
-     */
     async createVendor(payload: RentalVendorRequest): Promise<RentalVendor | null> {
       this.isLoadingDetail = true
 
@@ -154,7 +126,7 @@ export const useRentalVendorStore = defineStore('rentalVendor', {
           success: 'Vendor berhasil dibuat.',
           error: (err) => err.message,
         })
-        return newVendor // Kembalikan ke komponen
+        return newVendor 
       } catch (error: any) {
         this.error = error.message
         return null
@@ -163,9 +135,6 @@ export const useRentalVendorStore = defineStore('rentalVendor', {
       }
     },
 
-    /**
-     * (UPDATE) Memperbarui vendor
-     */
     async updateVendor(id: number, payload: RentalVendorRequest): Promise<RentalVendor | null> {
       this.isLoadingDetail = true
 
@@ -194,7 +163,7 @@ export const useRentalVendorStore = defineStore('rentalVendor', {
           success: 'Vendor berhasil diperbarui.',
           error: (err) => err.message,
         })
-        return updatedVendor // Kembalikan ke komponen
+        return updatedVendor 
       } catch (error: any) {
         this.error = error.message
         return null
@@ -203,9 +172,6 @@ export const useRentalVendorStore = defineStore('rentalVendor', {
       }
     },
 
-    /**
-     * (DELETE) Menghapus vendor
-     */
     async deleteVendor(id: number): Promise<boolean> {
       this.isLoadingDetail = true
 
@@ -235,9 +201,6 @@ export const useRentalVendorStore = defineStore('rentalVendor', {
       }
     },
 
-    /**
-     * Membersihkan state currentVendor
-     */
     clearCurrentVendor() {
       this.currentVendor = null
       this.error = null

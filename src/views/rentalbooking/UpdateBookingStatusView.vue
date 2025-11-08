@@ -157,7 +157,8 @@ const handleSubmit = async () => {
 }
 
 const handleCancel = () => {
-  router.push(`/bookings/${bookingId}`)
+  // Sesuai spesifikasi: kembali ke daftar kendaraan
+  router.push('/vehicles')
 }
 
 const getStatusColor = (status: string) => {
@@ -310,7 +311,6 @@ const formatDateTime = (dateTimeString: string) => {
             </label>
           </div>
 
-          <!-- Business Rules Information -->
           <div class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
             <p class="text-xs font-semibold text-blue-900 mb-2">📋 Business Rules:</p>
             <ul class="text-xs text-blue-800 space-y-1">

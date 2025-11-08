@@ -10,7 +10,7 @@ const emit = defineEmits(['proceedToAddons', 'cancel'])
 const locationStore = useLocationStore()
 const wizardStore = useBookingWizardStore()
 
-const form = wizardStore.searchRequest
+const form = computed(() => wizardStore.searchRequest)
 
 const provinces = computed(() => locationStore.provinces)
 const availableVehicles = computed(() => wizardStore.availableVehicles)

@@ -34,17 +34,11 @@ export const useVehicleStore = defineStore('vehicle', {
   },
 
   actions: {
-    /**
-     * =======================================================
-     * (READ) Mengambil semua data vehicle
-     * =======================================================
-     */
     async fetchAllVehicles() {
       if (this.isLoadingList) return
       this.isLoadingList = true
       this.error = null
 
-      // 1. Definisikan fungsi promise
       const apiCall = async (): Promise<Vehicle[]> => {
         const response = await axios.get<CommonResponseInterface<Vehicle[]>>(baseVehicleUrl)
 
@@ -54,7 +48,6 @@ export const useVehicleStore = defineStore('vehicle', {
         } else {
           throw new Error(response.data?.message || 'Gagal mengambil data vehicles.')
         }
-        // Error axios (4xx/5xx) akan otomatis di-throw
       }
 
       // 2. Jalankan dengan toast.promise
@@ -62,7 +55,7 @@ export const useVehicleStore = defineStore('vehicle', {
         await toast.promise(apiCall(), {
           loading: 'Mengambil data vehicles...',
           success: 'Data vehicles berhasil dimuat.',
-          error: (err) => err.message, // Menampilkan pesan error dari API
+          error: (err) => err.message, 
         })
       } catch (error: any) {
         this.error = error.message
@@ -71,23 +64,17 @@ export const useVehicleStore = defineStore('vehicle', {
       }
     },
 
-    /**
-     * =======================================================
-     * (READ) Mengambil satu data vehicle berdasarkan ID
-     * =======================================================
-     */
     async fetchVehicleById(id: string) {
       const cachedVehicle = this.getVehicleById(id)
       if (cachedVehicle) {
         this.currentVehicle = cachedVehicle
-        return // Data sudah ada
+        return 
       }
 
       this.isLoadingDetail = true
       this.currentVehicle = null
       this.error = null
 
-      // 1. Definisikan fungsi promise
       const apiCall = async (): Promise<Vehicle> => {
         const response = await axios.get<CommonResponseInterface<Vehicle>>(
           `${baseVehicleUrl}/${id}`,
@@ -101,7 +88,6 @@ export const useVehicleStore = defineStore('vehicle', {
         }
       }
 
-      // 2. Jalankan dengan toast.promise
       try {
         await toast.promise(apiCall(), {
           loading: 'Mengambil detail vehicle...',
@@ -115,11 +101,6 @@ export const useVehicleStore = defineStore('vehicle', {
       }
     },
 
-    /**
-     * =======================================================
-     * (CREATE) Membuat vehicle baru
-     * =======================================================
-     */
     async createVehicle(payload: CreateVehicleRequest): Promise<Vehicle | null> {
       this.isLoadingDetail = true
       const loadingToastId = toast.loading('Menyimpan vehicle baru...')
@@ -150,11 +131,6 @@ export const useVehicleStore = defineStore('vehicle', {
       }
     },
 
-    /**
-     * =======================================================
-     * (UPDATE) Memperbarui vehicle
-     * =======================================================
-     */
     async updateVehicle(id: string, payload: UpdateVehicleRequest): Promise<Vehicle | null> {
       this.isLoadingDetail = true
       const loadingToastId = toast.loading('Memperbarui vehicle...')
@@ -179,7 +155,6 @@ export const useVehicleStore = defineStore('vehicle', {
           throw new Error(response.data?.message || 'Gagal update vehicle.')
         }
       } catch (error: any) {
-        // Dismiss only the loading toast, keep error toast from axios interceptor
         toast.dismiss(loadingToastId)
         this.error = error.message
         return null
@@ -188,11 +163,6 @@ export const useVehicleStore = defineStore('vehicle', {
       }
     },
 
-    /**
-     * =======================================================
-     * (DELETE) Menghapus vehicle
-     * =======================================================
-     */
     async deleteVehicle(id: string): Promise<boolean> {
       this.isLoadingDetail = true
       const loadingToastId = toast.loading('Menghapus vehicle...')
@@ -203,7 +173,7 @@ export const useVehicleStore = defineStore('vehicle', {
         )
 
         if (response.data && response.data.status === 200) {
-          this.vehicles = this.vehicles.filter((v) => v.id !== id) // Mutate state
+          this.vehicles = this.vehicles.filter((v) => v.id !== id)
 
           toast.dismiss(loadingToastId)
           toast.success('Vehicle berhasil dihapus.')
@@ -212,7 +182,6 @@ export const useVehicleStore = defineStore('vehicle', {
           throw new Error(response.data?.message || 'Gagal menghapus vehicle.')
         }
       } catch (error: any) {
-        // Dismiss only the loading toast, keep error toast from axios interceptor
         toast.dismiss(loadingToastId)
         this.error = error.message
         return false
@@ -221,9 +190,6 @@ export const useVehicleStore = defineStore('vehicle', {
       }
     },
 
-    /**
-     * Membersihkan state currentVehicle
-     */
     clearCurrentVehicle() {
       this.currentVehicle = null
       this.error = null

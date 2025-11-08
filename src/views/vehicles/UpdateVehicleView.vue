@@ -2,42 +2,34 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 // 1. Impor kedua store
-import { useVehicleStore } from '@/stores/vehicle/vehicle.store' // Sesuaikan path
-import { useRentalVendorStore } from '@/stores/rentalvendor/rentalvendor.store' // Sesuaikan path
-import type { UpdateVehicleRequest } from '@/interfaces/vehicle.interface' // Sesuaikan path
-import VehicleForm from '@/components/vehicle/VehicleForm.vue' // Sesuaikan path
+import { useVehicleStore } from '@/stores/vehicle/vehicle.store' 
+import { useRentalVendorStore } from '@/stores/rentalvendor/rentalvendor.store' 
+import type { UpdateVehicleRequest } from '@/interfaces/vehicle.interface' 
+import VehicleForm from '@/components/vehicle/VehicleForm.vue' 
 
-// Inisialisasi
 const router = useRouter()
 const route = useRoute()
-// 2. Inisialisasi kedua store
 const vehicleStore = useVehicleStore()
 const rentalVendorStore = useRentalVendorStore()
 const vehicleId = route.params.id as string
 
-// 3. State untuk form (mulai dari null)
 const model = ref<UpdateVehicleRequest | null>(null)
 
-// 4. Pisahkan state loading
-const isLoadingData = ref(true) // Untuk loading data awal (fetch)
-const isSubmitting = computed(() => vehicleStore.isLoadingDetail) // Untuk submit form
+const isLoadingData = ref(true)
+const isSubmitting = computed(() => vehicleStore.isLoadingDetail) 
 const vendors = computed(() => rentalVendorStore.vendors)
 
-// 5. Ambil data (vehicle & vendor) saat komponen dimuat
 onMounted(async () => {
   isLoadingData.value = true
 
-  // Ambil data vendor dan data vehicle secara bersamaan
   await Promise.all([
     rentalVendorStore.fetchAllVendors(),
     vehicleStore.fetchVehicleById(vehicleId),
   ])
 
-  // Ambil data vehicle dari state store setelah di-fetch
   const vehicleData = vehicleStore.currentVehicle
 
   if (vehicleData) {
-    // 6. Map data 'Vehicle' (dari API) ke 'CreateVehicleRequest' (untuk form)
     model.value = {
       id: vehicleData.id,
       rentalVendorId: vehicleData.rentalVendorId,
@@ -58,19 +50,15 @@ onMounted(async () => {
   isLoadingData.value = false
 })
 
-// 7. Fungsi 'action' untuk di-pass ke form
 const handleUpdateVehicle = async (data: UpdateVehicleRequest) => {
   const result = await vehicleStore.updateVehicle(vehicleId, data)
 
   if (result) {
-    // Kembali ke halaman detail setelah sukses
     router.push(`/vehicles/${vehicleId}`)
   }
 }
 
-// 8. Fungsi 'cancel' untuk di-pass ke form
 const handleCancel = () => {
-  // Kembali ke halaman sebelumnya (detail)
   router.go(-1)
 }
 </script>

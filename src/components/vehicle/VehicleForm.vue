@@ -3,8 +3,8 @@ import VInput from '../common/VInput.vue';
 import VButton from '../common/VButton.vue';
 import VDropdown from '../common/VDropdown.vue';
 import { type PropType, toRefs, watch, computed } from 'vue';
-import type { CreateVehicleRequest } from '@/interfaces/vehicle/vehicle.interface';
-import type { RentalVendor } from '@/interfaces/rentalvendor/rentalvendor.interface';
+import type { CreateVehicleRequest } from '@/interfaces/vehicle.interface';
+import type { RentalVendor } from '@/interfaces/rentalvendor.interface';
 
 const props = defineProps({
   action: {

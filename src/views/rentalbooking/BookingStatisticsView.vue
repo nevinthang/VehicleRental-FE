@@ -5,10 +5,6 @@ import VButton from '@/components/common/VButton.vue'
 import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 
-// Chart.js + vue-chartjs
-// The dependencies will be installed via package.json (chart.js + vue-chartjs)
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
 import { Bar } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -18,8 +14,6 @@ import {
   BarElement,
   CategoryScale,
   LinearScale,
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
 } from 'chart.js'
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
@@ -84,7 +78,6 @@ function labelOfQuarterly(obj: any): string | null {
 }
 
 const chartData = computed(() => {
-  // Prefer server-provided arrays when available
   if (serverLabels.value.length && serverSeries.value.length) {
     return {
       labels: serverLabels.value,
@@ -99,7 +92,6 @@ const chartData = computed(() => {
   }
 
   if (period.value === 'monthly') {
-    // Build full 12 months, fill gaps with 0 from rawData objects
     const labels = monthLabels('en-US')
     const map = new Map<string, number>()
     for (const item of rawData.value) {
@@ -165,20 +157,18 @@ async function fetchStats() {
     const { data } = await axios.get(chartUrl, {
       params: { period: period.value, year: year.value },
     })
-    // First, try server-provided arrays shape: { status, data: { labels:[], data:[], total, period, year } }
     const payload = (data as any)?.data
     if (payload && Array.isArray(payload.labels) && Array.isArray(payload.data)) {
       serverLabels.value = payload.labels
       serverSeries.value = payload.data
       serverTotal.value = typeof payload.total === 'number' ? payload.total : null
       serverPeriod.value = (payload.period as any) ?? null
-      rawData.value = [] // clear legacy data
+      rawData.value = [] 
       const sum = serverSeries.value.reduce((a, b) => a + (Number(b) || 0), 0)
       if (sum === 0) {
         toast.info('Tidak ada data statistik untuk kriteria yang dipilih.')
       }
     } else {
-      // Fallback to legacy array-of-objects normalization
       rawData.value = normalizeResponse(data)
       if (!Array.isArray(rawData.value) || rawData.value.length === 0) {
         toast.info('Tidak ada data statistik untuk kriteria yang dipilih.')

@@ -21,16 +21,14 @@ const onStepTwoBack = () => {
 }
 
 const onSaveComplete = async () => {
-  // Prefetch vehicle list untuk ensure data fresh saat user buka vehicle page
   await vehicleStore.fetchAllVehicles()
 
-  // Arahkan ke halaman daftar booking setelah sukses
   router.push('/bookings')
 }
 
 const onCancel = () => {
-  wizardStore.resetWizard() // Bersihkan state
-  router.push('/bookings') // Arahkan ke daftar pesanan
+  wizardStore.resetWizard() 
+  router.push('/bookings') 
 }
 </script>
 

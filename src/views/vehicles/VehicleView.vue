@@ -1,28 +1,19 @@
 <script setup lang="ts">
 import type { ColumnDef } from '@tanstack/vue-table'
-// Impor 'computed' dari 'vue'
 import { h, ref, resolveComponent, computed, onMounted } from 'vue'
 import VButton from '@/components/common/VButton.vue'
 import VDataTable from '@/components/common/VDataTable.vue'
-// Impor komponen filter Anda
 import VInput from '@/components/common/VInput.vue'
 import VDropdown from '@/components/common/VDropdown.vue'
-// Ganti store
 import { useVehicleStore } from '@/stores/vehicle/vehicle.store'
-// Ganti interface
 import type { Vehicle } from '@/interfaces/vehicle.interface'
 
 const vehicleStore = useVehicleStore()
 
-// --- STATE LOKAL UNTUK FILTER ---
-// Ref untuk menampung kata kunci pencarian
 const searchTerm = ref('')
-// Ref untuk menampung tipe yang dipilih dari dropdown
 const selectedType = ref('')
 
-// --- KOLOM DATA TABLE (Tidak berubah) ---
 const columns: ColumnDef<Vehicle>[] = [
-  // ... (Kolom Anda dari 'id' sampai 'actions' tetap sama)
   {
     accessorKey: 'No',
     header: 'No',
@@ -98,33 +89,24 @@ const columns: ColumnDef<Vehicle>[] = [
   },
 ]
 
-// --- LOGIKA FILTER ---
-
-// 1. Buat opsi dropdown secara dinamis dari data store
 const vehicleTypeOptions = computed(() => {
-  // Ambil semua tipe unik dari data kendaraan
   const types = new Set(vehicleStore.vehicles.map((v) => v.type))
 
-  // Ubah Set menjadi array format { label, value } yang dimengerti VDropdown
   const options = Array.from(types).map((type) => ({
-    label: type, // Teks yang tampil di dropdown
-    value: type, // Nilai yang disimpan saat dipilih
+    label: type, 
+    value: type, 
   }))
 
-  // Tambahkan opsi "Semua Tipe" di awal
   return [{ label: 'Semua Tipe', value: '' }, ...options]
 })
 
-// 2. Buat computed property untuk data yang sudah difilter
 const filteredData = computed(() => {
   let data = vehicleStore.vehicles
 
-  // Filter 1: Berdasarkan Tipe (jika selectedType ada isinya)
   if (selectedType.value) {
     data = data.filter((vehicle) => vehicle.type === selectedType.value)
   }
 
-  // Filter 2: Berdasarkan Search Term (jika searchTerm ada isinya)
   if (searchTerm.value) {
     const lowerSearch = searchTerm.value.toLowerCase()
     data = data.filter(
@@ -141,11 +123,8 @@ const filteredData = computed(() => {
   return data
 })
 
-// --- MOUNTED (Tidak berubah) ---
 onMounted(async () => {
-  // Hanya fetch jika data kosong
   if (vehicleStore.vehicles.length === 0) {
-    // Ganti action
     await vehicleStore.fetchAllVehicles()
   }
 })

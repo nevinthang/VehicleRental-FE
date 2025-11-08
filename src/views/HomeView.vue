@@ -5,19 +5,13 @@ import { storeToRefs } from 'pinia'
 import { useHomeStore } from '@/stores/home/home.store'
 import VButton from '@/components/common/VButton.vue'
 
-// 2. Inisialisasi store
 const homeStore = useHomeStore()
 
-// 3. Ambil state (stats, isLoading) secara reaktif
-// Kita perlu storeToRefs agar reaktivitas tidak hilang
 const { stats, isLoading } = storeToRefs(homeStore)
 
-// 4. Ambil action
 const { fetchHomeStats } = homeStore
 
-// 5. Panggil action saat komponen dimuat (mounted)
 onMounted(() => {
-  // Hanya panggil jika data 'stats' belum ada
   if (!stats.value) {
     fetchHomeStats()
   }
@@ -84,7 +78,6 @@ onMounted(() => {
   @apply text-4xl font-bold text-pink-600;
 }
 
-/* Asumsi Anda punya style ini untuk VButton, jika tidak, abaikan */
 .home-button {
   @apply w-full;
 }

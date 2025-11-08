@@ -32,11 +32,9 @@ const handleSubmit = async () => {
   }
   const success = await bookingStore.updateBookingAddOns(bookingId, payload)
   if (success) {
-    // Success toast already shown by store
     await bookingStore.fetchBookingById(bookingId, true)
     router.push({ path: `/bookings/${bookingId}`, state: { prefetched: true } as any })
   }
-  // If error (success is null), axios interceptor already showed error toast
 }
 
 const handleCancel = () => {
@@ -49,12 +47,42 @@ const totalAddOnsPrice = computed(() => {
     .reduce((sum, addon) => sum + addon.price, 0)
 })
 
-const priceDetails = computed(() => ({
-  vehiclePrice: 0,
-  driverPrice: 0,
-  addOnsPrice: totalAddOnsPrice.value,
-  grandTotal: totalAddOnsPrice.value,
-}))
+const priceDetails = computed(() => {
+  if (!booking.value) {
+    return {
+      vehiclePrice: 0,
+      driverPrice: 0,
+      addOnsPrice: totalAddOnsPrice.value,
+      grandTotal: totalAddOnsPrice.value,
+    }
+  }
+
+  // Calculate booking days
+  const pickUp = new Date(booking.value.pickUpTime).getTime()
+  const dropOff = new Date(booking.value.dropOffTime).getTime()
+  const diffInMs = dropOff - pickUp
+  const days = Math.ceil(diffInMs / (1000 * 60 * 60 * 24))
+
+  // Get vehicle price per day from total (exclude add-ons)
+  const originalAddOnsPrice = booking.value.listOfAddOns.reduce(
+    (sum, addon) => sum + addon.price,
+    0,
+  )
+  const vehicleAndDriverTotal = booking.value.totalPrice - originalAddOnsPrice
+
+  // Assume driver cost is 100k/day if included
+  const driverPrice = booking.value.includeDriver ? 100000 * days : 0
+  const vehiclePrice = vehicleAndDriverTotal - driverPrice
+
+  const grandTotal = vehiclePrice + driverPrice + totalAddOnsPrice.value
+
+  return {
+    vehiclePrice,
+    driverPrice,
+    addOnsPrice: totalAddOnsPrice.value,
+    grandTotal,
+  }
+})
 </script>
 
 <template>

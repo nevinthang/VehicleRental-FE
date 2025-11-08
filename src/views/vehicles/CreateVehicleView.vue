@@ -1,19 +1,15 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-// 1. Impor kedua store
-import { useVehicleStore } from '@/stores/vehicle/vehicle.store' // Sesuaikan path
-import { useRentalVendorStore } from '@/stores/rentalvendor/rentalvendor.store' // Sesuaikan path
-import type { CreateVehicleRequest } from '@/interfaces/vehicle.interface' // Sesuaikan path
-import VehicleForm from '@/components/vehicle/VehicleForm.vue' // Sesuaikan path
+import { useVehicleStore } from '@/stores/vehicle/vehicle.store' 
+import { useRentalVendorStore } from '@/stores/rentalvendor/rentalvendor.store' 
+import type { CreateVehicleRequest } from '@/interfaces/vehicle.interface' 
+import VehicleForm from '@/components/vehicle/VehicleForm.vue' 
 
-// Inisialisasi
 const router = useRouter()
-// 2. Inisialisasi kedua store
 const vehicleStore = useVehicleStore()
 const rentalVendorStore = useRentalVendorStore()
 
-// 3. State untuk form (kosong)
 const newVehicle = ref<CreateVehicleRequest>({
   rentalVendorId: null,
   type: '',
@@ -28,27 +24,21 @@ const newVehicle = ref<CreateVehicleRequest>({
   price: null,
 })
 
-// 4. Ambil computed state dari store yang tepat
-const isLoading = computed(() => vehicleStore.isLoadingDetail) // Loading submit form
-const vendors = computed(() => rentalVendorStore.vendors) // Data dropdown vendor
+const isLoading = computed(() => vehicleStore.isLoadingDetail)
+const vendors = computed(() => rentalVendorStore.vendors) 
 
-// 5. Ambil data vendor saat komponen dimuat
 onMounted(() => {
-  rentalVendorStore.fetchAllVendors() // Panggil action dari store vendor
+  rentalVendorStore.fetchAllVendors() 
 })
 
-// 6. Fungsi 'action' untuk di-pass ke form
 const handleCreateVehicle = async (data: CreateVehicleRequest) => {
-  // Panggil action dari store vehicle
   const result = await vehicleStore.createVehicle(data)
 
   if (result) {
-    // Navigasi jika sukses (toast sudah di-handle di store)
     router.push('/vehicles')
   }
 }
 
-// 7. Fungsi 'cancel' untuk di-pass ke form
 const handleCancel = () => {
   router.push('/vehicles')
 }

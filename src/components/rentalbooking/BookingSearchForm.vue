@@ -66,7 +66,12 @@ const transmissionOptions = [
   { label: 'Automatic', value: 'AUTOMATIC' },
 ]
 
-const minDateTime = computed(() => new Date().toISOString().slice(0, 16))
+// Min datetime harus pakai waktu lokal (datetime-local tidak menyertakan zona)
+const minDateTime = computed(() => {
+  const now = new Date()
+  const tzOffsetMs = now.getTimezoneOffset() * 60000
+  return new Date(now.getTime() - tzOffsetMs).toISOString().slice(0, 16)
+})
 
 const selectedVehicle = computed(() => {
   return props.availableVehicles.find((v) => v.id === props.selectedVehicleId)
