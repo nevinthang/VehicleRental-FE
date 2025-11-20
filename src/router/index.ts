@@ -13,6 +13,14 @@ import CreateBookingStep2 from '@/views/rentalbooking/CreateBookingStep2.vue'
 import UpdateBookingDetailsView from '@/views/rentalbooking/UpdateBookingDetailsView.vue'
 import UpdateBookingAddOnsView from '@/views/rentalbooking/UpdateBookingAddOnsView.vue'
 import UpdateBookingStatusView from '@/views/rentalbooking/UpdateBookingStatusView.vue'
+import ProfileView from '@/views/profile/ProfileView.vue'
+import CreateProfileView from '@/views/profile/CreateProfileView.vue'
+import DetailProfileView from '@/views/profile/DetailProfileView.vue'
+import EditProfileView from '@/views/profile/EditProfileView.vue'
+import LoginView from '@/views/LoginView.vue'
+import RegisterView from '@/views/RegisterView.vue'
+import CustomerProfileView from '@/views/customer/CustomerProfileView.vue'
+import DetailCustomerView from '@/views/customer/DetailCustomerView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -91,6 +99,46 @@ const router = createRouter({
       path: '/bookings/create/step-2',
       name: 'create-booking-step-2',
       component: CreateBookingStep2,
+    },
+    {
+      path: '/profiles',
+      name: 'profile',
+      component: ProfileView,
+    },
+    {
+      path: '/profiles/create',
+      name: 'create-profile',
+      component: CreateProfileView,
+    },
+    {
+      path: '/profiles/:id',
+      name: 'detail-profile',
+      component: DetailProfileView,
+    },
+    {
+      path: '/profiles/:id/edit',
+      name: 'edit-profile',
+      component: EditProfileView,
+    },
+    {
+      path: '/customers',
+      name: 'customer-profile',
+      component: CustomerProfileView,
+    },
+    {
+      path: '/customers/:id',
+      name: 'detail-customer',
+      component: DetailCustomerView,
+    },
+    {
+      path: '/login',
+      name: 'login',
+      component: LoginView,
+    },
+    {
+      path: '/register',
+      name: 'register',
+      component: RegisterView,
     },
   ],
 })

@@ -7,6 +7,8 @@ import { defineStore } from 'pinia'
 import axios from 'axios'
 import { toast } from 'vue-sonner'
 import type { CommonResponseInterface } from '@/interfaces/common.response.interface'
+import { getAuthToken, handleAuthError } from '@/lib/auth'
+import { useRouter } from 'vue-router'
 
 const baseVehicleUrl = import.meta.env.VITE_API_URL + '/vehicle'
 
@@ -38,6 +40,8 @@ export const useVehicleStore = defineStore('vehicle', {
       if (this.isLoadingList) return
       this.isLoadingList = true
       this.error = null
+      const router = useRouter()
+      const token = getAuthToken()
 
       const apiCall = async (): Promise<Vehicle[]> => {
         const response = await axios.get<CommonResponseInterface<Vehicle[]>>(baseVehicleUrl)
@@ -58,7 +62,11 @@ export const useVehicleStore = defineStore('vehicle', {
           error: (err) => err.message, 
         })
       } catch (error: any) {
-        this.error = error.message
+          if (axios.isAxiosError(error) && error.response) {
+            await handleAuthError(error.response.status, router)
+          }
+          this.error = error instanceof Error ? error.message : 'Unknown error'
+          toast.error(`Error saat memuat vehicles: ${this.error}`)
       } finally {
         this.isLoadingList = false
       }
@@ -74,10 +82,17 @@ export const useVehicleStore = defineStore('vehicle', {
       this.isLoadingDetail = true
       this.currentVehicle = null
       this.error = null
+      const router = useRouter()
+      const token = getAuthToken()
 
       const apiCall = async (): Promise<Vehicle> => {
         const response = await axios.get<CommonResponseInterface<Vehicle>>(
           `${baseVehicleUrl}/${id}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
         )
 
         if (response.data && response.data.status === 200 && response.data.data) {
@@ -95,7 +110,11 @@ export const useVehicleStore = defineStore('vehicle', {
           error: (err) => err.message,
         })
       } catch (error: any) {
-        this.error = error.message
+        if (axios.isAxiosError(error) && error.response) {
+          await handleAuthError(error.response.status, router)
+        }
+        this.error = error instanceof Error ? error.message : 'Unknown error'
+        toast.error(`Error saat memuat vehicle: ${this.error}`)
       } finally {
         this.isLoadingDetail = false
       }
@@ -104,11 +123,18 @@ export const useVehicleStore = defineStore('vehicle', {
     async createVehicle(payload: CreateVehicleRequest): Promise<Vehicle | null> {
       this.isLoadingDetail = true
       const loadingToastId = toast.loading('Menyimpan vehicle baru...')
+      const router = useRouter()
+      const token = getAuthToken()
 
       try {
         const response = await axios.post<CommonResponseInterface<Vehicle>>(
           `${baseVehicleUrl}/create`,
           payload,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
         )
 
         if (response.data && response.data.status === 201 && response.data.data) {
@@ -122,9 +148,11 @@ export const useVehicleStore = defineStore('vehicle', {
           throw new Error(response.data?.message || 'Gagal membuat vehicle.')
         }
       } catch (error: any) {
-        // Dismiss only the loading toast, keep error toast from axios interceptor
-        toast.dismiss(loadingToastId)
-        this.error = error.message
+        if (axios.isAxiosError(error) && error.response) {
+          await handleAuthError(error.response.status, router)
+        }
+        this.error = error instanceof Error ? error.message : 'Unknown error'
+        toast.error(`Error saat membuat vehicle: ${this.error}`)
         return null
       } finally {
         this.isLoadingDetail = false
@@ -134,11 +162,18 @@ export const useVehicleStore = defineStore('vehicle', {
     async updateVehicle(id: string, payload: UpdateVehicleRequest): Promise<Vehicle | null> {
       this.isLoadingDetail = true
       const loadingToastId = toast.loading('Memperbarui vehicle...')
+      const router = useRouter()
+      const token = getAuthToken()
 
       try {
         const response = await axios.put<CommonResponseInterface<Vehicle>>(
           `${baseVehicleUrl}/update/${id}`,
           payload,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
         )
 
         if (response.data && response.data.status === 200 && response.data.data) {
@@ -155,8 +190,11 @@ export const useVehicleStore = defineStore('vehicle', {
           throw new Error(response.data?.message || 'Gagal update vehicle.')
         }
       } catch (error: any) {
-        toast.dismiss(loadingToastId)
-        this.error = error.message
+        if (axios.isAxiosError(error) && error.response) {
+          await handleAuthError(error.response.status, router)
+        }
+        this.error = error instanceof Error ? error.message : 'Unknown error'
+        toast.error(`Error saat memperbarui vehicle: ${this.error}`)
         return null
       } finally {
         this.isLoadingDetail = false
@@ -166,10 +204,17 @@ export const useVehicleStore = defineStore('vehicle', {
     async deleteVehicle(id: string): Promise<boolean> {
       this.isLoadingDetail = true
       const loadingToastId = toast.loading('Menghapus vehicle...')
+      const router = useRouter()
+      const token = getAuthToken()
 
       try {
         const response = await axios.delete<CommonResponseInterface<Vehicle>>(
           `${baseVehicleUrl}/delete/${id}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
         )
 
         if (response.data && response.data.status === 200) {
@@ -182,8 +227,11 @@ export const useVehicleStore = defineStore('vehicle', {
           throw new Error(response.data?.message || 'Gagal menghapus vehicle.')
         }
       } catch (error: any) {
-        toast.dismiss(loadingToastId)
-        this.error = error.message
+        if (axios.isAxiosError(error) && error.response) {
+          await handleAuthError(error.response.status, router)
+        }
+        this.error = error instanceof Error ? error.message : 'Unknown error'
+        toast.error(`Error saat menghapus vehicle: ${this.error}`)
         return false
       } finally {
         this.isLoadingDetail = false

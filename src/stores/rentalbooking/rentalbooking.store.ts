@@ -9,6 +9,8 @@ import { defineStore } from 'pinia'
 import axios from 'axios'
 import { toast } from 'vue-sonner'
 import type { CommonResponseInterface } from '@/interfaces/common.response.interface' 
+import { getAuthToken, handleAuthError } from '@/lib/auth'
+import { useRouter } from 'vue-router'
 
 const baseBookingUrl = import.meta.env.VITE_API_URL + '/bookings'
 
@@ -41,10 +43,18 @@ export const useRentalBookingStore = defineStore('rentalBooking', {
       if (this.isLoadingList) return
       this.isLoadingList = true
       this.error = null
+      const router = useRouter()
+      const token = getAuthToken()
+
 
       const apiCall = async (): Promise<RentalBooking[]> => {
         const response = await axios.get<CommonResponseInterface<RentalBooking[]>>(
           `${baseBookingUrl}/`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
         )
         if (response.data && response.data.status === 200 && response.data.data) {
           this.bookings = response.data.data
@@ -61,7 +71,11 @@ export const useRentalBookingStore = defineStore('rentalBooking', {
           error: (err: any) => err?.message || 'Gagal mengambil data bookings.',
         })
       } catch (error: any) {
-        this.error = error.message
+        if (axios.isAxiosError(error) && error.response) {
+          await handleAuthError(error.response.status, router)
+        }
+        this.error = error instanceof Error ? error.message : 'Unknown error'
+        toast.error(`Error saat memuat booking: ${this.error}`)
       } finally {
         this.isLoadingList = false
       }
@@ -77,10 +91,17 @@ export const useRentalBookingStore = defineStore('rentalBooking', {
       this.isLoadingDetail = true
       this.currentBooking = null
       this.error = null
+      const token = getAuthToken()
+      const router = useRouter()
 
       const apiCall = async (): Promise<RentalBooking> => {
         const response = await axios.get<CommonResponseInterface<RentalBooking>>(
           `${baseBookingUrl}/${id}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
         )
         if (response.data && response.data.status === 200 && response.data.data) {
           this.currentBooking = response.data.data
